@@ -1,0 +1,74 @@
+name: NetworkObserverSample
+
+options:
+  bundleIdPrefix: com.laconicman
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+# ── Signing ──────────────────────────────────────────────────────────────────
+# The App Group, the Access-Wi-Fi-Information entitlement, and on-device SSID all
+# need a real team. Set yours here (or pick it in Xcode ▸ Signing & Capabilities):
+#   settings.base.DEVELOPMENT_TEAM: ABCDE12345
+# Simulator builds/runs need no team — SSID then renders the honest "Requires
+# Location" / "Unavailable" states the deck draws.
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    # TODO: set your team — DEVELOPMENT_TEAM: XXXXXXXXXX
+
+packages:
+  # The package this sample demonstrates — consumed by URL, pinned to its tag.
+  NetworkPathMonitor:
+    url: https://github.com/laconicman/NetworkPathMonitor.git
+    from: 0.0.1
+  # Native permission sheets for Location + Notifications (handoff §1).
+  PermissionsKit:
+    url: https://github.com/sparrowcode/PermissionsKit.git
+    from: 11.0.0
+
+targets:
+  NetworkObserverSample:
+    type: application
+    platform: iOS
+    sources:
+      - NetworkObserverSample
+      - Shared
+    dependencies:
+      - package: NetworkPathMonitor
+        product: NetworkObserver
+      # The `PermissionsKit` umbrella module (Permission, Permission.Status) comes in
+      # transitively via these two; it has no product of its own.
+      - package: PermissionsKit
+        product: LocationPermission
+      - package: PermissionsKit
+        product: NotificationPermission
+      - target: NetworkObserverWidgetExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.laconicman.NetworkObserverSample
+        CODE_SIGN_ENTITLEMENTS: NetworkObserverSample.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Used to read the name (SSID) of the Wi-Fi network you're connected to."
+
+  NetworkObserverWidgetExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - NetworkObserverWidget
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.laconicman.NetworkObserverSample.Widget
+        CODE_SIGN_ENTITLEMENTS: NetworkObserverWidgetExtension.entitlements
+        # Widget extensions need an explicit NSExtension dict, which
+        # GENERATE_INFOPLIST_FILE does not produce — supply the plist directly.
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: NetworkObserverWidget/Info.plist

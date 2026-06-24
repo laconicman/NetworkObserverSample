@@ -1,0 +1,113 @@
+import SwiftUI
+
+/// Settings tab (handoff §6, frame 8): observe-event gates, notification options, a
+/// link to Permissions, and About.
+struct SettingsView: View {
+    @Environment(ObservationSettings.self) private var settings
+    @Environment(PermissionService.self) private var permissions
+
+    var body: some View {
+        @Bindable var settings = settings
+
+        NavigationStack {
+            Form {
+                Section("Observe events") {
+                    Toggle("Path status", isOn: $settings.observePathStatus)
+                    Toggle("Interface type", isOn: $settings.observeInterface)
+                    Toggle("Expensive / Constrained", isOn: $settings.observeExpensiveConstrained)
+                    Toggle("DNS & IP changes", isOn: $settings.observeDNSIP)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Toggle("Wi-Fi SSID changes", isOn: ssidBinding)
+                        if !permissions.locationAuthorized {
+                            Text("Requires Location access")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                }
+
+                Section("Notifications") {
+                    Toggle("Local notifications", isOn: notificationsBinding)
+                    NavigationLink {
+                        NotifyOnView(settings: settings)
+                    } label: {
+                        LabeledContent("Notify on", value: notifySummary)
+                    }
+                    .disabled(!settings.notificationsEnabled)
+                    Toggle("Include interface name", isOn: $settings.includeInterfaceName)
+                    Toggle("Include expensive flag", isOn: $settings.includeExpensiveFlag)
+                }
+
+                Section {
+                    NavigationLink("Permissions") { PermissionsView(service: permissions) }
+                }
+
+                Section("About") {
+                    LabeledContent("Library", value: "NetworkObserver 0.0.1")
+                    Link(destination: URL(string: "https://github.com/laconicman/NetworkPathMonitor")!) {
+                        LabeledContent("Package", value: "GitHub")
+                    }
+                }
+            }
+            .navigationTitle("Settings")
+            .onAppear { permissions.refresh() }
+        }
+    }
+
+    /// Flipping SSID on while unauthorized prompts for Location instead of enabling.
+    private var ssidBinding: Binding<Bool> {
+        Binding(
+            get: { settings.observeSSID && permissions.locationAuthorized },
+            set: { newValue in
+                if newValue && !permissions.locationAuthorized {
+                    permissions.requestLocation()
+                } else {
+                    settings.observeSSID = newValue
+                }
+            }
+        )
+    }
+
+    /// Enabling notifications requests authorization the first time.
+    private var notificationsBinding: Binding<Bool> {
+        Binding(
+            get: { settings.notificationsEnabled },
+            set: { newValue in
+                settings.notificationsEnabled = newValue
+                if newValue { permissions.requestNotifications() }
+            }
+        )
+    }
+
+    private var notifySummary: String {
+        switch settings.notifyOn.count {
+        case 0: "None"
+        case 1: settings.notifyOn.first!.title
+        default: "\(settings.notifyOn.count) selected"
+        }
+    }
+}
+
+/// Multi-select of which events trigger a notification.
+private struct NotifyOnView: View {
+    @Bindable var settings: ObservationSettings
+
+    var body: some View {
+        List(ObservationSettings.NotifyEvent.allCases) { event in
+            Button {
+                if settings.notifyOn.contains(event) { settings.notifyOn.remove(event) }
+                else { settings.notifyOn.insert(event) }
+            } label: {
+                HStack {
+                    Text(event.title).foregroundStyle(.primary)
+                    Spacer()
+                    if settings.notifyOn.contains(event) {
+                        Image(systemName: "checkmark").foregroundStyle(.tint)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Notify On")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

@@ -1,0 +1,83 @@
+import Foundation
+
+/// A `Codable`, `Sendable` snapshot of everything the UI renders for one network
+/// state. Deliberately **self-contained** (no `Network`/`NetworkObserver` import) so
+/// it can be written to the App Group by the app and decoded by the widget without
+/// dragging the package into the extension. The coordinator maps the package's
+/// `NetworkPath` / raw `NWPath` and app-level probes into this DTO.
+struct NetworkSnapshot: Codable, Sendable, Equatable {
+
+    // MARK: Path (from NetworkPath mirror)
+
+    enum Status: String, Codable, Sendable { case satisfied, unsatisfied, requiresConnection }
+    enum Interface: String, Codable, Sendable { case wifi, cellular, wiredEthernet, loopback, other }
+
+    var status: Status
+    /// Interface types in the system's preference order; `.first` is primary.
+    var interfaces: [Interface]
+    /// BSD name of the primary interface, e.g. `en0` / `pdp_ip0` (raw `NWInterface.name`).
+    var primaryInterfaceName: String?
+    var isExpensive: Bool
+    var isConstrained: Bool
+
+    // MARK: Reachability + addresses (from raw NWPath)
+
+    var supportsIPv4: Bool
+    var supportsIPv6: Bool
+    var supportsDNS: Bool
+    /// Gateway endpoint descriptions (`NWPath.gateways`, iOS 17+).
+    var gateways: [String]
+    var localIPv4: String?
+    var localIPv6: String?
+
+    // MARK: Restricted fields (app-level probes) — honest availability
+
+    var ssid: Availability<String>
+    var bssid: Availability<String>
+    /// Coarse Wi-Fi signal 0…1 (`NEHotspotNetwork.signalStrength`).
+    var wifiSignal: Availability<Double>
+    /// Radio access technology label (LTE, 5G NR, …).
+    var radioAccess: Availability<String>
+    var carrier: Availability<String>
+
+    // MARK: When captured
+
+    var capturedAt: Date
+
+    var primaryInterface: Interface? { interfaces.first }
+    var isOnline: Bool { status == .satisfied }
+}
+
+/// A value the platform may refuse to provide. Carries the honest reason the demo
+/// shows verbatim ("Requires Location", "Unavailable", "Deprecated", "No public API",
+/// "Spoofed since iOS 7") rather than silently omitting the field.
+enum Availability<Value: Codable & Sendable & Equatable>: Codable, Sendable, Equatable {
+    case value(Value)
+    case unavailable(reason: String)
+
+    var value: Value? { if case let .value(v) = self { v } else { nil } }
+}
+
+extension NetworkSnapshot {
+    /// The state before observation starts (Status tab's idle/dimmed state, and the
+    /// widget's placeholder).
+    static let idle = NetworkSnapshot(
+        status: .unsatisfied,
+        interfaces: [],
+        primaryInterfaceName: nil,
+        isExpensive: false,
+        isConstrained: false,
+        supportsIPv4: false,
+        supportsIPv6: false,
+        supportsDNS: false,
+        gateways: [],
+        localIPv4: nil,
+        localIPv6: nil,
+        ssid: .unavailable(reason: "Unavailable"),
+        bssid: .unavailable(reason: "Unavailable"),
+        wifiSignal: .unavailable(reason: "Unavailable"),
+        radioAccess: .unavailable(reason: "Unavailable"),
+        carrier: .unavailable(reason: "Deprecated"),
+        capturedAt: .distantPast
+    )
+}

@@ -1,0 +1,10 @@
+# Xcode / SwiftPM
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.build/
+.swiftpm/
+
+# XcodeGen generates the project from project.yml. Regenerate with `xcodegen generate`.
+NetworkObserverSample.xcodeproj/
