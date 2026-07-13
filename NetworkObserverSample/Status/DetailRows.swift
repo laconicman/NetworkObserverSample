@@ -39,7 +39,16 @@ struct StatusDetailSections: View {
     var body: some View {
         Section("Path") {
             DetailRow(label: "Status", value: presenter.statusLabel)
+            if let reason = s.unsatisfiedReason {
+                // 1.1.0 `unsatisfiedReason` — e.g. "VPN inactive" when a required
+                // VPN is down.
+                DetailRow(label: "Reason", value: reason, emphasizeValue: true)
+            }
             DetailRow(label: "Interface", value: presenter.interfaceDetail)
+            // 1.1.0 `usesInterfaceType` — under a VPN the primary shows the tunnel
+            // (Other) while the physical medium still appears here.
+            DetailRow(label: "Uses", value: presenter.usedMediaDetail,
+                      resolved: !s.usedInterfaces.isEmpty)
             DetailRow(label: "Expensive", value: yesNo(s.isExpensive), emphasizeValue: s.isExpensive)
             DetailRow(label: "Constrained", value: yesNo(s.isConstrained), emphasizeValue: s.isConstrained)
         }

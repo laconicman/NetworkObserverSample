@@ -19,6 +19,13 @@ struct NetworkSnapshot: Codable, Sendable, Equatable {
     var primaryInterfaceName: String?
     var isExpensive: Bool
     var isConstrained: Bool
+    /// Interface types the path may send traffic over (`usesInterfaceType(_:)`), in
+    /// display order. Under a VPN the primary interface is the tunnel (typed `.other`)
+    /// while the physical medium (Wi-Fi / cellular) can still appear here — the
+    /// package's 1.1.0 VPN caveat, rendered honestly.
+    var usedInterfaces: [Interface]
+    /// Why the path is unsatisfied (e.g. "VPN inactive"), when the system says.
+    var unsatisfiedReason: String?
 
     // MARK: Reachability + addresses (from raw NWPath)
 
@@ -67,6 +74,8 @@ extension NetworkSnapshot {
         primaryInterfaceName: nil,
         isExpensive: false,
         isConstrained: false,
+        usedInterfaces: [],
+        unsatisfiedReason: nil,
         supportsIPv4: false,
         supportsIPv6: false,
         supportsDNS: false,

@@ -89,4 +89,12 @@ struct NetworkSnapshotPresenter {
         guard let primary = snapshot.primaryInterface else { return "None" }
         return snapshot.primaryInterfaceName.map { "\(primary.label) · \($0)" } ?? primary.label
     }
+
+    /// The media the path may send traffic over (1.1.0 `usesInterfaceType`). Reads
+    /// differently from the primary under a VPN — the tunnel is primary (`Other`)
+    /// while the physical medium still appears here.
+    var usedMediaDetail: String {
+        snapshot.usedInterfaces.isEmpty
+            ? "—" : snapshot.usedInterfaces.map(\.label).joined(separator: ", ")
+    }
 }

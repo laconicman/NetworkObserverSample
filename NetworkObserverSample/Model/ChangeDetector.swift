@@ -82,6 +82,15 @@ enum ChangeDetector {
                 out.append(Change(severity: .info, category: "interface",
                                   message: "Interface changed: \(from) → \(to)"))
             }
+            // The used-media set (1.1.0 `usesInterfaceType`) can change while the
+            // primary stays put — e.g. a VPN engaging (primary → Other, Wi-Fi still
+            // used) or losing the cellular fallback under the tunnel.
+            if gates.interface, old.usedInterfaces != new.usedInterfaces {
+                let list = new.usedInterfaces.isEmpty
+                    ? "none" : new.usedInterfaces.map(\.label).joined(separator: ", ")
+                out.append(Change(severity: .info, category: "interface",
+                                  message: "Usable media: \(list)"))
+            }
             if gates.expensiveConstrained, old.isExpensive != new.isExpensive {
                 out.append(Change(severity: .notice, category: "path",
                                   message: "isExpensive changed: \(old.isExpensive) → \(new.isExpensive)"))
@@ -116,7 +125,10 @@ enum ChangeDetector {
             let name = s.primaryInterfaceName.map { " (\($0))" } ?? ""
             return Change(severity: .notice, category: "path", message: "Path satisfied · \(iface)\(name)")
         } else {
-            return Change(severity: .error, category: "path", message: "Path unsatisfied · no available interface")
+            // 1.1.0: the system can say why — e.g. "VPN inactive" when a required
+            // VPN is down — which beats a generic "offline".
+            let reason = s.unsatisfiedReason ?? "no available interface"
+            return Change(severity: .error, category: "path", message: "Path unsatisfied · \(reason)")
         }
     }
 

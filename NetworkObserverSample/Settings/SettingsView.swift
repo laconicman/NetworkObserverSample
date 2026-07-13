@@ -47,7 +47,7 @@ struct SettingsView: View {
                 }
 
                 Section("About") {
-                    LabeledContent("Library", value: "NetworkObserver 0.0.1")
+                    LabeledContent("Library", value: "NetworkPathMonitor 1.1.0")
                     Link(destination: URL(string: "https://github.com/laconicman/NetworkPathMonitor")!) {
                         LabeledContent("Package", value: "GitHub")
                     }

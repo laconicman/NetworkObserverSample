@@ -25,7 +25,7 @@ packages:
   # The package this sample demonstrates — consumed by URL, pinned to its tag.
   NetworkPathMonitor:
     url: https://github.com/laconicman/NetworkPathMonitor.git
-    from: 0.0.1
+    from: 1.1.0
   # Native permission sheets for Location + Notifications (handoff §1).
   PermissionsKit:
     url: https://github.com/sparrowcode/PermissionsKit.git
@@ -40,7 +40,7 @@ targets:
       - Shared
     dependencies:
       - package: NetworkPathMonitor
-        product: NetworkObserver
+        product: NetworkPathMonitor
       # The `PermissionsKit` umbrella module (Permission, Permission.Status) comes in
       # transitively via these two; it has no product of its own.
       - package: PermissionsKit

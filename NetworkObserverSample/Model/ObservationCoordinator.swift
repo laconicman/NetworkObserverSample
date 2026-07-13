@@ -2,8 +2,7 @@ import Observation
 import OSLog
 import CoreLocation
 import WidgetKit
-import UserNotifications
-import NetworkObserver // the package — re-exports Network (NWPath, NWInterface, …)
+import NetworkPathMonitor // the package — re-exports Network (NWPath, NWInterface, …)
 
 /// Owns the package's observation lifecycle and the current snapshot, and fans each
 /// change out to OSLog, the App Group (widget), and notifications.
@@ -25,7 +24,7 @@ final class ObservationCoordinator {
     private(set) var startedAt: Date?
     private(set) var eventCount = 0
 
-    @ObservationIgnored private let monitor = NetworkPathMonitor()
+    @ObservationIgnored private let monitor = PathMonitor()
     @ObservationIgnored private let probe = NetworkProbe()
     @ObservationIgnored private let settings: ObservationSettings
     @ObservationIgnored private let locationManager = CLLocationManager()
@@ -65,27 +64,26 @@ final class ObservationCoordinator {
 
     private func ingest(_ raw: NWPath) async {
         let mirror = NetworkPath(raw) // the package's value mirror (chips + Path section)
-        let primaryName = raw.availableInterfaces.first?.name
-        let isWiFi = mirror.primaryInterface == .wifi
-        let isCellular = mirror.primaryInterface == .cellular
-
+        // 1.1.0: ask `usesInterfaceType(_:)`, not `primaryInterface == .wifi` — under
+        // a VPN the primary is the tunnel (`.other`) while the physical medium still
+        // carries the traffic, and the SSID/radio probes should still run.
         let enrichment = await probe.enrich(
-            primaryInterfaceName: primaryName,
-            isWiFi: isWiFi,
-            isCellular: isCellular,
+            primaryInterfaceName: raw.availableInterfaces.first?.name,
+            isWiFi: mirror.usesInterfaceType(.wifi),
+            isCellular: mirror.usesInterfaceType(.cellular),
             locationAuthorized: locationAuthorized
         )
         guard !Task.isCancelled else { return }
 
         let previous = snapshot
-        let new = Self.snapshot(mirror: mirror, raw: raw, name: primaryName, probe: enrichment)
+        let new = NetworkSnapshot(mirror: mirror, raw: raw, probe: enrichment)
 
         // First path after start() is the baseline (old == nil); diff thereafter.
         let changes = ChangeDetector.changes(from: hasIngested ? previous : nil, to: new, gates: settings.gates)
         hasIngested = true
         for change in changes {
             log(change, snapshot: new)
-            await notifyIfNeeded(change, snapshot: new)
+            await ChangeNotifier.notifyIfNeeded(change, snapshot: new, settings: settings)
         }
 
         snapshot = new
@@ -98,52 +96,6 @@ final class ObservationCoordinator {
         switch locationManager.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways: true
         default: false
-        }
-    }
-
-    // MARK: NWPath → NetworkSnapshot mapping
-
-    private static func snapshot(
-        mirror: NetworkPath, raw: NWPath, name: String?, probe: NetworkProbe.Result
-    ) -> NetworkSnapshot {
-        NetworkSnapshot(
-            status: status(mirror.status),
-            interfaces: raw.availableInterfaces.map { interface($0.type) },
-            primaryInterfaceName: name,
-            isExpensive: mirror.isExpensive,
-            isConstrained: mirror.isConstrained,
-            supportsIPv4: raw.supportsIPv4,
-            supportsIPv6: raw.supportsIPv6,
-            supportsDNS: raw.supportsDNS,
-            gateways: raw.gateways.map { "\($0)" },
-            localIPv4: probe.localIPv4,
-            localIPv6: probe.localIPv6,
-            ssid: probe.ssid,
-            bssid: probe.bssid,
-            wifiSignal: probe.wifiSignal,
-            radioAccess: probe.radioAccess,
-            carrier: probe.carrier,
-            capturedAt: .now
-        )
-    }
-
-    private static func status(_ s: NWPath.Status) -> NetworkSnapshot.Status {
-        switch s {
-        case .satisfied: .satisfied
-        case .requiresConnection: .requiresConnection
-        case .unsatisfied: .unsatisfied
-        @unknown default: .unsatisfied
-        }
-    }
-
-    private static func interface(_ t: NWInterface.InterfaceType) -> NetworkSnapshot.Interface {
-        switch t {
-        case .wifi: .wifi
-        case .cellular: .cellular
-        case .wiredEthernet: .wiredEthernet
-        case .loopback: .loopback
-        case .other: .other
-        @unknown default: .other
         }
     }
 
@@ -161,39 +113,6 @@ final class ObservationCoordinator {
         )
     }
 
-    // MARK: Notifications
-
-    private func notifyIfNeeded(_ change: Change, snapshot: NetworkSnapshot) async {
-        guard settings.notificationsEnabled, let event = Self.notifyEvent(for: change, snapshot: snapshot),
-              settings.notifyOn.contains(event) else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = "Network changed"
-        content.body = body(for: change, snapshot: snapshot)
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
-        try? await UNUserNotificationCenter.current().add(request)
-    }
-
-    private static func notifyEvent(
-        for change: Change, snapshot: NetworkSnapshot
-    ) -> ObservationSettings.NotifyEvent? {
-        if change.category == "interface" { return .interfaceChange }
-        if change.category == "wifi" { return .ssidChange }
-        if change.category == "path" {
-            if !snapshot.isOnline { return .connectivityLoss }
-            if change.message.contains("isExpensive changed: false → true") { return .becameExpensive }
-        }
-        return nil
-    }
-
-    private func body(for change: Change, snapshot: NetworkSnapshot) -> String {
-        var parts: [String] = [change.message]
-        if settings.includeOnlineOffline { parts.append(snapshot.isOnline ? "Online" : "Offline") }
-        if settings.includeInterfaceName, let name = snapshot.primaryInterfaceName { parts.append(name) }
-        if settings.includeExpensiveFlag { parts.append(snapshot.isExpensive ? "Expensive" : "Low Cost") }
-        if settings.includeSSID, let ssid = snapshot.ssid.value { parts.append(ssid) }
-        return parts.joined(separator: " · ")
-    }
 }
 
 extension ObservationSettings {

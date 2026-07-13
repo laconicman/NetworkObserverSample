@@ -1,11 +1,11 @@
 # Network Observer Sample
 
-A SwiftUI **iPhone** app demonstrating [`NetworkPathMonitor`](https://github.com/laconicman/NetworkPathMonitor)
-(the `NetworkObserver` library) — observing live connectivity as state and rendering it
-honestly, including the platform capabilities iOS restricts or no longer exposes.
+A SwiftUI **iPhone** app demonstrating [`NetworkPathMonitor`](https://github.com/laconicman/NetworkPathMonitor) —
+observing live connectivity as state and rendering it honestly, including the platform
+capabilities iOS restricts or no longer exposes.
 
 This is a **separate repository** from the package: it consumes the package as a public
-Swift Package Manager dependency (`url` @ `0.0.1`), exactly as a real client would. The
+Swift Package Manager dependency (`url` @ `1.1.0`), exactly as a real client would. The
 package is **not** modified.
 
 ## What it shows
@@ -19,7 +19,9 @@ package is **not** modified.
   hatch for IPv4/IPv6/DNS/gateways.
 - **Status tab** — hero + observing/idle/offline states; flag chips in one canonical order
   (`Online · Expensive/Low-Cost · Constrained/Unrestricted`, matching `NetworkPath`'s field
-  order); DETAILS for Path / Reachability / Addresses / Wi-Fi / Cellular.
+  order); DETAILS for Path / Reachability / Addresses / Wi-Fi / Cellular. The Path section
+  surfaces the 1.1.0 VPN-aware fields: **Uses** (`usesInterfaceType` — the physical media
+  under a `utun` primary) and the unsatisfied **Reason** (e.g. "VPN inactive").
 - **History tab** — *the event log is OSLog itself*: the coordinator writes one entry per
   change, the tab reads them back via `OSLogStore` (search + level/time/metadata filters),
   and the detail sheet recovers the full snapshot embedded in each log line.
