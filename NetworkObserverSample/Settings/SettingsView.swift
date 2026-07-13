@@ -16,10 +16,14 @@ struct SettingsView: View {
                     Toggle("Interface type", isOn: $settings.observeInterface)
                     Toggle("Expensive / Constrained", isOn: $settings.observeExpensiveConstrained)
                     Toggle("DNS & IP changes", isOn: $settings.observeDNSIP)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Toggle("Wi-Fi SSID changes", isOn: ssidBinding)
                         if !permissions.locationAuthorized {
-                            Text("Requires Location access")
+                            // Tapping the toggle prompts (first time) or opens Settings
+                            // (once denied/restricted) — see ssidBinding.
+                            Text(permissions.locationDenied
+                                 ? "Location access is off — tap to open Location Services."
+                                 : "Requires Location access — tap to allow.")
                                 .font(.caption)
                                 .foregroundStyle(.orange)
                         }
@@ -54,15 +58,19 @@ struct SettingsView: View {
         }
     }
 
-    /// Flipping SSID on while unauthorized prompts for Location instead of enabling.
+    /// Flipping SSID on while unauthorized prompts for Location (first time) or, once
+    /// denied/restricted, deep-links to Settings instead of silently doing nothing.
     private var ssidBinding: Binding<Bool> {
         Binding(
             get: { settings.observeSSID && permissions.locationAuthorized },
             set: { newValue in
-                if newValue && !permissions.locationAuthorized {
-                    permissions.requestLocation()
+                guard newValue else { settings.observeSSID = false; return }
+                if permissions.locationAuthorized {
+                    settings.observeSSID = true
+                } else if permissions.locationDenied {
+                    permissions.openSystemSettings()
                 } else {
-                    settings.observeSSID = newValue
+                    permissions.requestLocation()
                 }
             }
         )

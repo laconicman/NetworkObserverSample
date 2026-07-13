@@ -17,6 +17,10 @@ final class PermissionService {
     let wifiInfoEntitled = true
 
     var locationAuthorized: Bool { location == .authorized }
+    /// Denied or restricted (PermissionsKit maps `.restricted` — e.g. Location Services
+    /// switched off system-wide — onto `.denied`). The user must re-enable it in Settings;
+    /// there's nothing left to prompt for.
+    var locationDenied: Bool { location == .denied }
 
     private var notificationPermission: Permission { Permission.notification([.alert, .badge, .sound]) }
 
@@ -37,6 +41,12 @@ final class PermissionService {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
     }
+
+    /// Deep-links straight to this app's Notifications settings subpage (public API).
+    func openNotificationSettings() {
+        guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
 }
 
 extension Permission.Status {
@@ -45,6 +55,7 @@ extension Permission.Status {
         case .authorized: "Authorized"
         case .denied: "Denied"
         case .notDetermined: "Not determined"
+        case .notSupported: "Not supported"
         @unknown default: "Unknown"
         }
     }

@@ -45,7 +45,7 @@ struct PermissionsView: View {
                     if service.notifications == .notDetermined {
                         Button("Allow") { service.requestNotifications() }.buttonStyle(.borderless)
                     } else if service.notifications == .denied {
-                        Button("Open Settings") { service.openSystemSettings() }.buttonStyle(.borderless)
+                        Button("Open Settings") { service.openNotificationSettings() }.buttonStyle(.borderless)
                     } else {
                         Image(systemName: "checkmark").foregroundStyle(.green)
                     }

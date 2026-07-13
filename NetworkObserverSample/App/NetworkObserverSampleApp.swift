@@ -22,6 +22,10 @@ struct NetworkObserverSampleApp: App {
                 .environment(settings)
                 .environment(coordinator)
                 .environment(permissions)
+                // Read current PermissionsKit status at launch — `onChange` doesn't fire
+                // for the initial `.active` value, so without this the UI shows stale
+                // `.notDetermined` until the Settings tab is first opened.
+                .task { permissions.refresh() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { permissions.refresh() }
                 }
