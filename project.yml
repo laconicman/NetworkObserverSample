@@ -23,6 +23,7 @@ settings:
 
 packages:
   # The package this sample demonstrates — consumed by URL, pinned to its tag.
+  # 1.1.0 adds the VPN-aware mirror fields (usesInterfaceType, unsatisfiedReason).
   NetworkPathMonitor:
     url: https://github.com/laconicman/NetworkPathMonitor.git
     from: 1.1.0
@@ -52,11 +53,20 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.laconicman.NetworkObserverSample
         CODE_SIGN_ENTITLEMENTS: NetworkObserverSample.entitlements
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Used to read the name (SSID) of the Wi-Fi network you're connected to."
+    # Explicit Info.plist (XcodeGen generates it): the BGTaskScheduler keys are
+    # arrays, which the INFOPLIST_KEY_* build settings can't express.
+    info:
+      path: NetworkObserverSample/Info.plist
+      properties:
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocationWhenInUseUsageDescription: "Used to read the name (SSID) of the Wi-Fi network you're connected to."
+        # Tier-1 liveness: opportunistic background wake-ups (Design § sample README).
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.laconicman.NetworkObserverSample.refresh
 
   NetworkObserverWidgetExtension:
     type: app-extension

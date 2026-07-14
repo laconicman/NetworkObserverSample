@@ -30,6 +30,9 @@ package is **not** modified.
   `Requires Location`, `Deprecated`, `No public API`, `Spoofed since iOS 7`.
 - **WidgetKit extension** — small/medium + Lock-Screen accessories, reading the latest
   snapshot from the App Group.
+- **Local notifications with honest liveness tiers** — foreground banners via a
+  notification-center delegate, a ~30 s grace period after backgrounding, and a
+  best-effort `BGAppRefreshTask` chain while suspended. See *Notifications & background*.
 
 Restricted/never-available fields are **never silently omitted** — they show the honest
 state, so the app teaches the platform's limits. (`.satisfied` ≠ reachable: the library
@@ -58,13 +61,37 @@ Status, History, and the widget update live.
 > can surface as a `utun` interface with IPv4/IPv6/DNS reported `No`. A real device on Wi-Fi
 > shows `en0` and `Yes`.
 
+## Notifications & background
+
+Change notifications work in three regimes, honestly labeled:
+
+- **Foreground** — the path stream posts immediately; banners actually show because the app
+  installs a `UNUserNotificationCenterDelegate` (`NotificationPresenter`) — without one,
+  iOS silently drops foreground notifications.
+- **~30 s after backgrounding (Tier 0)** — a background-task assertion keeps the
+  observation stream alive through the system-granted grace period.
+- **Suspended (Tier 1)** — a `BGAppRefreshTask` chain (`BackgroundRefresher`) wakes the app
+  opportunistically: sample the path once, diff against the last App Group snapshot,
+  notify, refresh the widget, re-schedule. The system decides *when* (typically tens of
+  minutes; requires Background App Refresh ON; never after a force quit) — best-effort by
+  platform contract, not real-time.
+
+To exercise Tier 1 on a device: run from Xcode, background the app, pause the debugger and
+resume after:
+
+```
+e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"com.laconicman.NetworkObserverSample.refresh"]
+```
+
 ## Layout
 
 ```
 Shared/            NetworkSnapshot (Codable DTO), SharedState (App Group), SF Symbols — app + widget
 NetworkObserverSample/
   App/             app entry, RootTabView
-  Model/           ObservationCoordinator, NetworkProbe, ChangeDetector, presenter
+  Model/           ObservationCoordinator, NetworkProbe, ChangeDetector/Notifier,
+                   BackgroundRefresher, snapshot mapping + presenter
+  Support/         NotificationPresenter, FlagChip, Formatters
   Status/ History/ Settings/   the three tabs
 NetworkObserverWidget/   WidgetKit extension
 ```

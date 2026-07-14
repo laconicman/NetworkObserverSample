@@ -8,3 +8,4 @@ DerivedData/
 
 # XcodeGen generates the project from project.yml. Regenerate with `xcodegen generate`.
 NetworkObserverSample.xcodeproj/
+NetworkObserverSample/Info.plist
