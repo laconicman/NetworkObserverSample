@@ -34,6 +34,10 @@ package is **not** modified.
   snapshot from the App Group and rendering it through the **same shared
   `NetworkSnapshotPresenter`** as the app's hero — one source of display truth, so the
   widget shows "VPN — No Network" and friends identically.
+- **Live Activity** — Lock Screen banner + Dynamic Island (Settings ▸ Lock Screen), fed by
+  the coordinator's fan-out and refreshed by tier-1 background wakes. Honestly labeled:
+  without location/audio background modes (what navigators and players use), it shows the
+  last known state between wakes, and the system ends it after ~8 h.
 - **Local notifications with honest liveness tiers** — foreground banners via a
   notification-center delegate, a ~30 s grace period after backgrounding, and a
   best-effort `BGAppRefreshTask` chain while suspended. See *Notifications & background*.
@@ -91,11 +95,11 @@ e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWith
 
 ```
 Shared/            NetworkSnapshot (Codable DTO), NetworkSnapshotPresenter + FlagChip,
-                   SharedState (App Group), SF Symbols — app + widget
+                   NetworkActivityAttributes, SharedState (App Group), SF Symbols — app + widget
 NetworkObserverSample/
   App/             app entry, RootTabView
   Model/           ObservationCoordinator, NetworkProbe, ChangeDetector/Notifier,
-                   BackgroundRefresher, snapshot mapping
+                   BackgroundRefresher, LiveActivityController, snapshot mapping
   Support/         NotificationPresenter, Formatters
   Status/ History/ Settings/   the three tabs
 NetworkObserverWidget/   WidgetKit extension

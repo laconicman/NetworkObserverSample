@@ -5,7 +5,7 @@ import Foundation
 /// it can be written to the App Group by the app and decoded by the widget without
 /// dragging the package into the extension. The coordinator maps the package's
 /// `NetworkPath` / raw `NWPath` and app-level probes into this DTO.
-struct NetworkSnapshot: Codable, Sendable, Equatable {
+struct NetworkSnapshot: Codable, Sendable, Hashable {
 
     // MARK: Path (from NetworkPath mirror)
 
@@ -68,7 +68,7 @@ struct NetworkSnapshot: Codable, Sendable, Equatable {
 /// A value the platform may refuse to provide. Carries the honest reason the demo
 /// shows verbatim ("Requires Location", "Unavailable", "Deprecated", "No public API",
 /// "Spoofed since iOS 7") rather than silently omitting the field.
-enum Availability<Value: Codable & Sendable & Equatable>: Codable, Sendable, Equatable {
+enum Availability<Value: Codable & Sendable & Hashable>: Codable, Sendable, Hashable {
     case value(Value)
     case unavailable(reason: String)
 

@@ -9,6 +9,7 @@ struct NetworkObserverSampleApp: App {
     @State private var settings: ObservationSettings
     @State private var coordinator: ObservationCoordinator
     @State private var permissions = PermissionService()
+    @State private var liveActivity: LiveActivityController
     // Retained here because `UNUserNotificationCenter.delegate` is weak; without
     // this delegate, foreground banners are silently dropped (the "notifications
     // don't work" bug).
@@ -20,7 +21,11 @@ struct NetworkObserverSampleApp: App {
     init() {
         let settings = ObservationSettings()
         _settings = State(initialValue: settings)
-        _coordinator = State(initialValue: ObservationCoordinator(settings: settings))
+        let coordinator = ObservationCoordinator(settings: settings)
+        _coordinator = State(initialValue: coordinator)
+        let liveActivity = LiveActivityController()
+        _liveActivity = State(initialValue: liveActivity)
+        coordinator.liveActivity = liveActivity
 
         let presenter = NotificationPresenter()
         _notificationPresenter = State(initialValue: presenter)
@@ -53,6 +58,7 @@ struct NetworkObserverSampleApp: App {
                 .environment(settings)
                 .environment(coordinator)
                 .environment(permissions)
+                .environment(liveActivity)
                 // Read current PermissionsKit status at launch — `onChange` doesn't fire
                 // for the initial `.active` value, so without this the UI shows stale
                 // `.notDetermined` until the Settings tab is first opened.

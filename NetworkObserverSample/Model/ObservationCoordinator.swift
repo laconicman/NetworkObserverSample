@@ -32,6 +32,8 @@ final class ObservationCoordinator {
     @ObservationIgnored private var observationTask: Task<Void, Never>?
     @ObservationIgnored private var hasIngested = false
     @ObservationIgnored private var lastRaw: NWPath?
+    /// Owned by the App; snapshots fan out to it alongside OSLog/App Group/widget.
+    @ObservationIgnored weak var liveActivity: LiveActivityController?
 
     init(settings: ObservationSettings) {
         self.settings = settings
@@ -66,6 +68,9 @@ final class ObservationCoordinator {
         startedAt = nil
         snapshot = .idle
         lastRaw = nil
+        // A Live Activity showing "Offline" because observation stopped would lie —
+        // end it instead.
+        Task { [liveActivity] in await liveActivity?.end() }
     }
 
     /// Re-run enrichment against the most recent path — authorization changed, not
@@ -107,6 +112,7 @@ final class ObservationCoordinator {
         eventCount += changes.count
         SharedState.write(new, eventsToday: eventCount)
         WidgetCenter.shared.reloadAllTimelines()
+        await liveActivity?.update(new)
     }
 
     private var locationAuthorized: Bool {

@@ -87,5 +87,6 @@ enum BackgroundRefresher {
         }
         SharedState.write(new, eventsToday: SharedState.readEventsToday() + changes.count)
         WidgetCenter.shared.reloadAllTimelines()
+        await LiveActivityController.updateAll(new)
     }
 }

@@ -63,6 +63,8 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSLocationWhenInUseUsageDescription: "Used to read the name (SSID) of the Wi-Fi network you're connected to."
+        # Lock Screen / Dynamic Island status (Settings ▸ Lock Screen toggle).
+        NSSupportsLiveActivities: true
         # Tier-1 liveness: opportunistic background wake-ups (Design § sample README).
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers:

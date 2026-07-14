@@ -5,6 +5,8 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(ObservationSettings.self) private var settings
     @Environment(PermissionService.self) private var permissions
+    @Environment(ObservationCoordinator.self) private var coordinator
+    @Environment(LiveActivityController.self) private var liveActivity
 
     var body: some View {
         @Bindable var settings = settings
@@ -43,6 +45,22 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Live Activity", isOn: liveActivityBinding)
+                        .disabled(!liveActivity.activitiesEnabled || !coordinator.isObserving)
+                } header: {
+                    Text("Lock Screen")
+                } footer: {
+                    Text("""
+                    Shows live status on the Lock Screen and in the Dynamic Island while \
+                    observing. Updates flow while the app runs or is briefly woken in the \
+                    background; the system ends the activity after ~8 h.\
+                    \(liveActivity.activitiesEnabled ? "" : " Enable Live Activities for this app in Settings first.")
+                    There's also a Home/Lock-Screen widget: long-press the Home Screen \
+                    ▸ Edit ▸ Add Widget ▸ Network Observer.
+                    """)
+                }
+
+                Section {
                     NavigationLink("Permissions") { PermissionsView(service: permissions) }
                 }
 
@@ -56,6 +74,22 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .onAppear { permissions.refresh() }
         }
+    }
+
+    /// Starts the activity with the current snapshot; ending is immediate. The toggle
+    /// reflects `isActive`, so an activity ended elsewhere (stop, system 8 h limit
+    /// after relaunch) reads back honestly.
+    private var liveActivityBinding: Binding<Bool> {
+        Binding(
+            get: { liveActivity.isActive },
+            set: { on in
+                if on {
+                    liveActivity.start(with: coordinator.snapshot)
+                } else {
+                    Task { await liveActivity.end() }
+                }
+            }
+        )
     }
 
     /// Flipping SSID on while unauthorized prompts for Location (first time) or, once
