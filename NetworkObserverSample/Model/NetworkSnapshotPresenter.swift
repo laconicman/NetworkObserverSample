@@ -8,10 +8,17 @@ struct NetworkSnapshotPresenter {
 
     // MARK: Hero
 
-    var headline: String { snapshot.isOnline ? "Connected" : "Offline" }
+    var headline: String {
+        if snapshot.isTunnelWithoutUnderlay { return "VPN — No Network" }
+        return snapshot.isOnline ? "Connected" : "Offline"
+    }
     var heroSymbol: String { snapshot.heroSymbolName }
 
     var heroSubtitle: String {
+        if snapshot.isTunnelWithoutUnderlay {
+            let name = snapshot.primaryInterfaceName.map { " (\($0))" } ?? ""
+            return "Tunnel up\(name) · no physical network"
+        }
         guard snapshot.isOnline, let primary = snapshot.primaryInterface else { return "No connection" }
         let detail: String? = switch primary {
         case .wifi: snapshot.ssid.value
@@ -23,6 +30,7 @@ struct NetworkSnapshotPresenter {
 
     var heroTint: Color {
         guard snapshot.isOnline else { return .secondary }
+        if snapshot.isTunnelWithoutUnderlay { return .orange }
         // Orange accent for an expensive (e.g. cellular/hotspot) path — handoff §4.
         return snapshot.isExpensive ? .orange : .blue
     }
@@ -36,7 +44,9 @@ struct NetworkSnapshotPresenter {
 
         switch snapshot.status {
         case .satisfied:
-            chips.append(.init(title: "Online", systemImage: "checkmark.circle.fill", tint: .green))
+            chips.append(snapshot.isTunnelWithoutUnderlay
+                ? .init(title: "VPN Only", systemImage: "exclamationmark.triangle.fill", tint: .orange)
+                : .init(title: "Online", systemImage: "checkmark.circle.fill", tint: .green))
         case .requiresConnection:
             chips.append(.init(title: "Connecting", systemImage: "ellipsis.circle.fill", tint: .orange))
         case .unsatisfied:

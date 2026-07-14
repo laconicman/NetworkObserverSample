@@ -76,6 +76,16 @@ enum ChangeDetector {
             if gates.pathStatus, old.status != new.status {
                 out.append(pathChange(new))
             }
+            // A kill-switch VPN keeps the path `.satisfied` over `utun` after the
+            // real network dies — the status never flips, so surface the underlay
+            // transition explicitly.
+            if gates.pathStatus, old.isTunnelWithoutUnderlay != new.isTunnelWithoutUnderlay {
+                out.append(new.isTunnelWithoutUnderlay
+                    ? Change(severity: .error, category: "path",
+                             message: "VPN tunnel lost its underlying network — likely offline")
+                    : Change(severity: .notice, category: "path",
+                             message: "VPN tunnel regained an underlying network"))
+            }
             if gates.interface, old.primaryInterface != new.primaryInterface {
                 let from = old.primaryInterface?.label ?? "none"
                 let to = new.primaryInterface?.label ?? "none"

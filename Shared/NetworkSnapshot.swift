@@ -53,6 +53,16 @@ struct NetworkSnapshot: Codable, Sendable, Equatable {
 
     var primaryInterface: Interface? { interfaces.first }
     var isOnline: Bool { status == .satisfied }
+
+    /// A satisfied path whose only usable medium is the tunnel itself — no physical
+    /// underlay (Wi-Fi / cellular / wired) in the used set. Typical of kill-switch
+    /// VPNs after the real network went away: the system honestly keeps the path
+    /// `.satisfied` over `utun`, but traffic has nowhere to go. Rendered as its own
+    /// warning state instead of "Connected".
+    var isTunnelWithoutUnderlay: Bool {
+        isOnline && primaryInterface == .other
+            && !usedInterfaces.contains { $0 == .wifi || $0 == .cellular || $0 == .wiredEthernet }
+    }
 }
 
 /// A value the platform may refuse to provide. Carries the honest reason the demo

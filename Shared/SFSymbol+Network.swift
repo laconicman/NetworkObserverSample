@@ -25,9 +25,11 @@ extension NetworkSnapshot.Interface {
 }
 
 extension NetworkSnapshot {
-    /// Hero symbol: the primary interface when online, `wifi.slash` when not.
+    /// Hero symbol: the primary interface when online, `wifi.slash` when not, and
+    /// `network.slash` for a tunnel with no physical underlay.
     var heroSymbolName: String {
         guard isOnline, let primary = primaryInterface else { return "wifi.slash" }
+        if isTunnelWithoutUnderlay { return "network.slash" }
         return primary.symbolName
     }
 }

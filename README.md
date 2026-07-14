@@ -21,7 +21,9 @@ package is **not** modified.
   (`Online · Expensive/Low-Cost · Constrained/Unrestricted`, matching `NetworkPath`'s field
   order); DETAILS for Path / Reachability / Addresses / Wi-Fi / Cellular. The Path section
   surfaces the 1.1.0 VPN-aware fields: **Uses** (`usesInterfaceType` — the physical media
-  under a `utun` primary) and the unsatisfied **Reason** (e.g. "VPN inactive").
+  under a `utun` primary) and the unsatisfied **Reason** (e.g. "VPN inactive"). A satisfied
+  tunnel with **no physical underlay** (kill-switch VPN after the real network died — the
+  path honestly stays `.satisfied`) renders as "VPN — No Network", not "Connected".
 - **History tab** — *the event log is OSLog itself*: the coordinator writes one entry per
   change, the tab reads them back via `OSLogStore` (search + level/time/metadata filters),
   and the detail sheet recovers the full snapshot embedded in each log line.
