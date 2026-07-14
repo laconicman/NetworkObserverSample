@@ -28,11 +28,18 @@ final class ObservationCoordinator {
     @ObservationIgnored private let probe = NetworkProbe()
     @ObservationIgnored private let settings: ObservationSettings
     @ObservationIgnored private let locationManager = CLLocationManager()
+    @ObservationIgnored private let authWatcher = AuthorizationWatcher()
     @ObservationIgnored private var observationTask: Task<Void, Never>?
     @ObservationIgnored private var hasIngested = false
+    @ObservationIgnored private var lastRaw: NWPath?
 
     init(settings: ObservationSettings) {
         self.settings = settings
+        // Location authorization changes (including the global Location Services
+        // switch) don't emit a path event, so the SSID would stay stale until the
+        // next network change. The delegate fires on every transition — re-probe.
+        locationManager.delegate = authWatcher
+        authWatcher.onChange = { [weak self] in self?.reprobe() }
     }
 
     // MARK: Lifecycle (modeled on top of the AsyncSequence)
@@ -58,11 +65,21 @@ final class ObservationCoordinator {
         isObserving = false
         startedAt = nil
         snapshot = .idle
+        lastRaw = nil
+    }
+
+    /// Re-run enrichment against the most recent path — authorization changed, not
+    /// the network, so the stream won't emit on its own. The diff then reports the
+    /// SSID transition (e.g. "Requires Location" → value) like any other change.
+    func reprobe() {
+        guard isObserving, let raw = lastRaw else { return }
+        Task { await ingest(raw) }
     }
 
     // MARK: Ingest one path
 
     private func ingest(_ raw: NWPath) async {
+        lastRaw = raw
         let mirror = NetworkPath(raw) // the package's value mirror (chips + Path section)
         // 1.1.0: ask `usesInterfaceType(_:)`, not `primaryInterface == .wifi` — under
         // a VPN the primary is the tunnel (`.other`) while the physical medium still
@@ -113,6 +130,19 @@ final class ObservationCoordinator {
         )
     }
 
+}
+
+/// `locationManagerDidChangeAuthorization` arrives on the runloop the manager was
+/// created on — the main actor here — including when the user flips the global
+/// Location Services switch and returns to the app. The `@preconcurrency`
+/// conformance asserts that isolation at runtime instead of `assumeIsolated`.
+@MainActor
+private final class AuthorizationWatcher: NSObject, @preconcurrency CLLocationManagerDelegate {
+    var onChange: (() -> Void)?
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        onChange?()
+    }
 }
 
 extension ObservationSettings {
