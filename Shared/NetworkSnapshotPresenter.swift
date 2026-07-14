@@ -39,30 +39,32 @@ struct NetworkSnapshotPresenter {
     // status · expensive · constrained. (Interfaces live in the DETAILS → Path row,
     // matching the frames; this is the ordering the original question was about.)
 
-    var chips: [FlagChip.Model] {
-        var chips: [FlagChip.Model] = []
-
+    var statusChip: FlagChip.Model {
         switch snapshot.status {
         case .satisfied:
-            chips.append(snapshot.isTunnelWithoutUnderlay
+            snapshot.isTunnelWithoutUnderlay
                 ? .init(title: "VPN Only", systemImage: "exclamationmark.triangle.fill", tint: .orange)
-                : .init(title: "Online", systemImage: "checkmark.circle.fill", tint: .green))
+                : .init(title: "Online", systemImage: "checkmark.circle.fill", tint: .green)
         case .requiresConnection:
-            chips.append(.init(title: "Connecting", systemImage: "ellipsis.circle.fill", tint: .orange))
+            .init(title: "Connecting", systemImage: "ellipsis.circle.fill", tint: .orange)
         case .unsatisfied:
-            chips.append(.init(title: "Offline", systemImage: "xmark.circle.fill", tint: .red))
+            .init(title: "Offline", systemImage: "xmark.circle.fill", tint: .red)
         }
-
-        chips.append(snapshot.isExpensive
-            ? .init(title: "Expensive", systemImage: "dollarsign.circle.fill", tint: .orange)
-            : .init(title: "Low Cost", systemImage: nil, tint: .secondary))
-
-        chips.append(snapshot.isConstrained
-            ? .init(title: "Constrained", systemImage: "tortoise.fill", tint: .orange)
-            : .init(title: "Unrestricted", systemImage: nil, tint: .secondary))
-
-        return chips
     }
+
+    var expensiveChip: FlagChip.Model {
+        snapshot.isExpensive
+            ? .init(title: "Expensive", systemImage: "dollarsign.circle.fill", tint: .orange)
+            : .init(title: "Low Cost", systemImage: nil, tint: .secondary)
+    }
+
+    var constrainedChip: FlagChip.Model {
+        snapshot.isConstrained
+            ? .init(title: "Constrained", systemImage: "tortoise.fill", tint: .orange)
+            : .init(title: "Unrestricted", systemImage: nil, tint: .secondary)
+    }
+
+    var chips: [FlagChip.Model] { [statusChip, expensiveChip, constrainedChip] }
 
     // MARK: Restricted-field display
 

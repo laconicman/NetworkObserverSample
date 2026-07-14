@@ -31,7 +31,9 @@ package is **not** modified.
   Permissions screen (PermissionsKit) that renders every restricted field honestly:
   `Requires Location`, `Deprecated`, `No public API`, `Spoofed since iOS 7`.
 - **WidgetKit extension** — small/medium + Lock-Screen accessories, reading the latest
-  snapshot from the App Group.
+  snapshot from the App Group and rendering it through the **same shared
+  `NetworkSnapshotPresenter`** as the app's hero — one source of display truth, so the
+  widget shows "VPN — No Network" and friends identically.
 - **Local notifications with honest liveness tiers** — foreground banners via a
   notification-center delegate, a ~30 s grace period after backgrounding, and a
   best-effort `BGAppRefreshTask` chain while suspended. See *Notifications & background*.
@@ -88,12 +90,13 @@ e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWith
 ## Layout
 
 ```
-Shared/            NetworkSnapshot (Codable DTO), SharedState (App Group), SF Symbols — app + widget
+Shared/            NetworkSnapshot (Codable DTO), NetworkSnapshotPresenter + FlagChip,
+                   SharedState (App Group), SF Symbols — app + widget
 NetworkObserverSample/
   App/             app entry, RootTabView
   Model/           ObservationCoordinator, NetworkProbe, ChangeDetector/Notifier,
-                   BackgroundRefresher, snapshot mapping + presenter
-  Support/         NotificationPresenter, FlagChip, Formatters
+                   BackgroundRefresher, snapshot mapping
+  Support/         NotificationPresenter, Formatters
   Status/ History/ Settings/   the three tabs
 NetworkObserverWidget/   WidgetKit extension
 ```

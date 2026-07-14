@@ -22,56 +22,56 @@ struct NetworkObserverWidgetEntryView: View {
 
 private struct SmallWidgetView: View {
     let entry: NetworkEntry
-    var s: NetworkSnapshot { entry.snapshot }
+    var presenter: NetworkSnapshotPresenter { .init(snapshot: entry.snapshot) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Image(systemName: s.heroSymbolName)
+                Image(systemName: presenter.heroSymbol)
                     .font(.title2)
-                    .foregroundStyle(s.isOnline ? .blue : .secondary)
+                    .foregroundStyle(presenter.heroTint)
                 Spacer()
                 Text("\(entry.eventsToday)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(s.isOnline ? "Online" : "Offline")
+            Text(presenter.headline)
                 .font(.title2.bold())
-            Text(subtitle)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(presenter.heroSubtitle)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             HStack(spacing: 6) {
-                MiniChip(s.isOnline ? "Online" : "Offline", color: s.isOnline ? .green : .red)
-                MiniChip(s.isExpensive ? "Expensive" : "Low Cost", color: s.isExpensive ? .orange : .secondary)
+                MiniChip(presenter.statusChip)
+                MiniChip(presenter.expensiveChip)
             }
         }
-    }
-
-    private var subtitle: String {
-        if let ssid = s.ssid.value { return ssid }
-        return s.primaryInterface?.label ?? "No interface"
     }
 }
 
 private struct MediumWidgetView: View {
     let entry: NetworkEntry
-    var s: NetworkSnapshot { entry.snapshot }
+    var presenter: NetworkSnapshotPresenter { .init(snapshot: entry.snapshot) }
 
     var body: some View {
         HStack(spacing: 16) {
-            Image(systemName: s.heroSymbolName)
+            Image(systemName: presenter.heroSymbol)
                 .font(.system(size: 40))
-                .foregroundStyle(s.isOnline ? .blue : .secondary)
+                .foregroundStyle(presenter.heroTint)
                 .frame(width: 64)
             VStack(alignment: .leading, spacing: 6) {
-                Text(s.isOnline ? "Online" : "Offline").font(.title.bold())
-                Text(s.primaryInterface.map { "\($0.label)\(s.ssid.value.map { " · \($0)" } ?? "")" } ?? "No interface")
+                Text(presenter.headline)
+                    .font(.title.bold())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(presenter.heroSubtitle)
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 HStack(spacing: 6) {
-                    MiniChip(s.isExpensive ? "Expensive" : "Low Cost", color: s.isExpensive ? .orange : .secondary)
-                    MiniChip(s.isConstrained ? "Constrained" : "Unrestricted", color: s.isConstrained ? .orange : .secondary)
+                    MiniChip(presenter.expensiveChip)
+                    MiniChip(presenter.constrainedChip)
                     Spacer()
                     Text("\(entry.eventsToday) events").font(.caption).foregroundStyle(.secondary)
                 }
@@ -82,15 +82,14 @@ private struct MediumWidgetView: View {
 }
 
 private struct MiniChip: View {
-    let title: String
-    let color: Color
-    init(_ title: String, color: Color) { self.title = title; self.color = color }
+    let model: FlagChip.Model
+    init(_ model: FlagChip.Model) { self.model = model }
     var body: some View {
-        Text(title)
+        Text(model.title)
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(color.opacity(0.15), in: .capsule)
-            .foregroundStyle(color)
+            .background(model.tint.opacity(0.15), in: .capsule)
+            .foregroundStyle(model.tint)
     }
 }
 
@@ -98,10 +97,10 @@ private struct MiniChip: View {
 
 private struct InlineWidgetView: View {
     let entry: NetworkEntry
-    var s: NetworkSnapshot { entry.snapshot }
+    var presenter: NetworkSnapshotPresenter { .init(snapshot: entry.snapshot) }
     var body: some View {
-        let parts = [s.primaryInterface?.label, s.isOnline ? "Online" : "Offline", s.isExpensive ? "Expensive" : "Low Cost"]
-        Label(parts.compactMap { $0 }.joined(separator: " · "), systemImage: s.heroSymbolName)
+        let parts = [entry.snapshot.primaryInterface?.label, presenter.statusChip.title, presenter.expensiveChip.title]
+        Label(parts.compactMap { $0 }.joined(separator: " · "), systemImage: presenter.heroSymbol)
     }
 }
 
@@ -116,12 +115,12 @@ private struct CircularWidgetView: View {
 
 private struct RectangularWidgetView: View {
     let entry: NetworkEntry
-    var s: NetworkSnapshot { entry.snapshot }
+    var presenter: NetworkSnapshotPresenter { .init(snapshot: entry.snapshot) }
     var body: some View {
         VStack(alignment: .leading) {
-            Label(s.isOnline ? "Online" : "Offline", systemImage: s.heroSymbolName)
+            Label(presenter.headline, systemImage: presenter.heroSymbol)
                 .font(.headline).widgetAccentable()
-            Text(s.primaryInterface.map { "\($0.label)\(s.ssid.value.map { " · \($0)" } ?? "")" } ?? "No interface")
+            Text(presenter.heroSubtitle)
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
     }
