@@ -66,8 +66,64 @@ struct NetworkSnapshotPresenter {
 
     var chips: [FlagChip.Model] { [statusChip, expensiveChip, constrainedChip] }
 
-    // MARK: Restricted-field display
+    // MARK: Path & reachability vocabulary (Status DETAILS, event snapshot rows)
 
+    var unsatisfiedReason: String? { snapshot.unsatisfiedReason }
+    var isExpensive: Bool { snapshot.isExpensive }
+    var isConstrained: Bool { snapshot.isConstrained }
+    var expensiveText: String { yesNo(snapshot.isExpensive) }
+    var constrainedText: String { yesNo(snapshot.isConstrained) }
+    var expensiveConstrainedText: String { "\(expensiveText) · \(constrainedText)" }
+    var ipv4Text: String { yesNo(snapshot.supportsIPv4) }
+    var ipv6Text: String { yesNo(snapshot.supportsIPv6) }
+    var dnsText: String { yesNo(snapshot.supportsDNS) }
+    var ipSupportText: String { "\(ipv4Text) · \(ipv6Text) · \(dnsText)" }
+    var hasUsedMedia: Bool { !snapshot.usedInterfaces.isEmpty }
+
+    // MARK: Addresses vocabulary
+
+    var hasLocalIP: Bool { snapshot.localIPv4 != nil }
+    var localIPText: String { snapshot.localIPv4 ?? "—" }
+    var localIPv6Text: String? { snapshot.localIPv6 }
+    var hasGateway: Bool { !snapshot.gateways.isEmpty }
+    var gatewayText: String { snapshot.gateways.first ?? "—" }
+    var hasInterfaceName: Bool { snapshot.primaryInterfaceName != nil }
+    var interfaceNameText: String { snapshot.primaryInterfaceName ?? "—" }
+
+    // MARK: Restricted-field vocabulary — text plus a `…Resolved` flag so rows can
+    // dim the honest "Unavailable"/"Requires Location" states.
+
+    var ssidText: String { display(snapshot.ssid) }
+    var ssidResolved: Bool { isResolved(snapshot.ssid) }
+    var bssidText: String { display(snapshot.bssid) }
+    var bssidResolved: Bool { isResolved(snapshot.bssid) }
+    var signalText: String { displaySignal(snapshot.wifiSignal) }
+    var signalResolved: Bool { isResolved(snapshot.wifiSignal) }
+    var radioAccessText: String { display(snapshot.radioAccess) }
+    var radioAccessResolved: Bool { isResolved(snapshot.radioAccess) }
+    var carrierText: String { display(snapshot.carrier) }
+    var carrierResolved: Bool { isResolved(snapshot.carrier) }
+
+    // MARK: Share text (Status toolbar's copy/share)
+
+    var shareText: String {
+        """
+        Network Observer
+        \(headline) — \(heroSubtitle)
+        Status: \(statusLabel)
+        Expensive: \(expensiveText) · Constrained: \(constrainedText)
+        IPv4/IPv6/DNS: \(snapshot.supportsIPv4 ? "Y" : "N")/\(snapshot.supportsIPv6 ? "Y" : "N")/\(snapshot.supportsDNS ? "Y" : "N")
+        Local IP: \(snapshot.localIPv4 ?? "—")
+        SSID: \(ssidText)
+        """
+    }
+
+    // MARK: Private helpers
+
+    private func yesNo(_ value: Bool) -> String { value ? "Yes" : "No" }
+
+    // Not yet private: the History detail's SnapshotRows still calls this directly;
+    // it goes private when that view migrates onto the vocabulary.
     func display(_ availability: Availability<String>) -> String {
         switch availability {
         case let .value(v): v
@@ -75,16 +131,15 @@ struct NetworkSnapshotPresenter {
         }
     }
 
-    func displaySignal(_ availability: Availability<Double>) -> String {
+    private func displaySignal(_ availability: Availability<Double>) -> String {
         switch availability {
         case let .value(v): "\(Int((v * 100).rounded()))%"
         case let .unavailable(reason): reason
         }
     }
 
-    /// True when the value is genuinely present (drives `.secondary` styling for the
-    /// honest "Unavailable"/"Requires Location" rows).
-    func isResolved(_ availability: Availability<some Any>) -> Bool {
+    /// True when the value is genuinely present.
+    private func isResolved(_ availability: Availability<some Any>) -> Bool {
         if case .value = availability { return true }
         return false
     }

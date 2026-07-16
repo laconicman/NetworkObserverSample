@@ -27,19 +27,17 @@ struct DetailRow: View {
     }
 }
 
-private func yesNo(_ b: Bool) -> String { b ? "Yes" : "No" }
-
-/// The DETAILS sections built from the snapshot. Split out so `StatusView` stays
-/// readable.
+/// The DETAILS sections built from the presenter's vocabulary. Split out so
+/// `StatusView` stays readable. Takes the presenter whole as a deliberate course-5.3
+/// allowance: an app-local leaf rendering ~20 values, previewable from a literal
+/// snapshot — but it never reads raw model fields, only presenter vocabulary.
 struct StatusDetailSections: View {
     let presenter: NetworkSnapshotPresenter
-
-    private var s: NetworkSnapshot { presenter.snapshot }
 
     var body: some View {
         Section("Path") {
             DetailRow(label: "Status", value: presenter.statusLabel)
-            if let reason = s.unsatisfiedReason {
+            if let reason = presenter.unsatisfiedReason {
                 // 1.1.0 `unsatisfiedReason` — e.g. "VPN inactive" when a required
                 // VPN is down.
                 DetailRow(label: "Reason", value: reason, emphasizeValue: true)
@@ -48,48 +46,51 @@ struct StatusDetailSections: View {
             // 1.1.0 `usesInterfaceType` — under a VPN the primary shows the tunnel
             // (Other) while the physical medium still appears here.
             DetailRow(label: "Uses", value: presenter.usedMediaDetail,
-                      resolved: !s.usedInterfaces.isEmpty)
-            DetailRow(label: "Expensive", value: yesNo(s.isExpensive), emphasizeValue: s.isExpensive)
-            DetailRow(label: "Constrained", value: yesNo(s.isConstrained), emphasizeValue: s.isConstrained)
+                      resolved: presenter.hasUsedMedia)
+            DetailRow(label: "Expensive", value: presenter.expensiveText,
+                      emphasizeValue: presenter.isExpensive)
+            DetailRow(label: "Constrained", value: presenter.constrainedText,
+                      emphasizeValue: presenter.isConstrained)
         }
 
         Section("Reachability") {
-            DetailRow(label: "IPv4", value: yesNo(s.supportsIPv4))
-            DetailRow(label: "IPv6", value: yesNo(s.supportsIPv6))
-            DetailRow(label: "DNS", value: yesNo(s.supportsDNS))
+            DetailRow(label: "IPv4", value: presenter.ipv4Text)
+            DetailRow(label: "IPv6", value: presenter.ipv6Text)
+            DetailRow(label: "DNS", value: presenter.dnsText)
         }
 
         Section("Addresses") {
-            DetailRow(label: "Local IP", value: s.localIPv4 ?? "—", mono: true, resolved: s.localIPv4 != nil)
-            if let ipv6 = s.localIPv6 {
+            DetailRow(label: "Local IP", value: presenter.localIPText,
+                      mono: true, resolved: presenter.hasLocalIP)
+            if let ipv6 = presenter.localIPv6Text {
                 DetailRow(label: "Local IPv6", value: ipv6, mono: true)
             }
-            DetailRow(label: "Gateway", value: s.gateways.first ?? "—",
-                      mono: !s.gateways.isEmpty, resolved: !s.gateways.isEmpty)
-            DetailRow(label: "Interface", value: s.primaryInterfaceName ?? "—",
-                      mono: s.primaryInterfaceName != nil, resolved: s.primaryInterfaceName != nil)
+            DetailRow(label: "Gateway", value: presenter.gatewayText,
+                      mono: presenter.hasGateway, resolved: presenter.hasGateway)
+            DetailRow(label: "Interface", value: presenter.interfaceNameText,
+                      mono: presenter.hasInterfaceName, resolved: presenter.hasInterfaceName)
         }
 
         Section {
-            DetailRow(label: "SSID", value: presenter.display(s.ssid),
-                      resolved: presenter.isResolved(s.ssid))
-            DetailRow(label: "BSSID", value: presenter.display(s.bssid), mono: presenter.isResolved(s.bssid),
-                      resolved: presenter.isResolved(s.bssid))
-            DetailRow(label: "Signal", value: presenter.displaySignal(s.wifiSignal),
-                      resolved: presenter.isResolved(s.wifiSignal))
+            DetailRow(label: "SSID", value: presenter.ssidText,
+                      resolved: presenter.ssidResolved)
+            DetailRow(label: "BSSID", value: presenter.bssidText,
+                      mono: presenter.bssidResolved, resolved: presenter.bssidResolved)
+            DetailRow(label: "Signal", value: presenter.signalText,
+                      resolved: presenter.signalResolved)
         } header: {
             Text("Wi-Fi")
         } footer: {
-            if !presenter.isResolved(s.ssid) {
+            if !presenter.ssidResolved {
                 Text("SSID/BSSID need the Access Wi-Fi Information entitlement and Location access — see Settings ▸ Permissions.")
             }
         }
 
         Section("Cellular") {
-            DetailRow(label: "Radio access", value: presenter.display(s.radioAccess),
-                      resolved: presenter.isResolved(s.radioAccess))
-            DetailRow(label: "Carrier", value: presenter.display(s.carrier),
-                      resolved: presenter.isResolved(s.carrier))
+            DetailRow(label: "Radio access", value: presenter.radioAccessText,
+                      resolved: presenter.radioAccessResolved)
+            DetailRow(label: "Carrier", value: presenter.carrierText,
+                      resolved: presenter.carrierResolved)
         }
     }
 }

@@ -68,27 +68,14 @@ struct StatusView: View {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Button("Copy Snapshot", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = snapshotText
+                    UIPasteboard.general.string = presenter.shareText
                 }
-                ShareLink(item: snapshotText) {
+                ShareLink(item: presenter.shareText) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
         }
-    }
-
-    private var snapshotText: String {
-        let s = coordinator.snapshot
-        return """
-        Network Observer
-        \(presenter.headline) — \(presenter.heroSubtitle)
-        Status: \(presenter.statusLabel)
-        Expensive: \(s.isExpensive ? "Yes" : "No") · Constrained: \(s.isConstrained ? "Yes" : "No")
-        IPv4/IPv6/DNS: \(s.supportsIPv4 ? "Y" : "N")/\(s.supportsIPv6 ? "Y" : "N")/\(s.supportsDNS ? "Y" : "N")
-        Local IP: \(s.localIPv4 ?? "—")
-        SSID: \(presenter.display(s.ssid))
-        """
     }
 }
