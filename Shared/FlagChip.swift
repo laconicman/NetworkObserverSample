@@ -3,10 +3,16 @@ import SwiftUI
 /// A small capsule tag used on the Status hero and elsewhere (handoff §4).
 struct FlagChip: View {
     struct Model: Identifiable, Equatable {
-        let id = UUID()
         var title: String
         var systemImage: String?
         var tint: Color
+
+        /// Identity derives from the datum (Course 5.1–5.3; WWDC21 "Demystify
+        /// SwiftUI"): within a chip row the title *is* the chip — "Online" stays
+        /// "Online" across renders, "Online" → "Offline" is a new chip. A stored
+        /// `UUID()` would mint a fresh identity every render (the presenter builds
+        /// these arrays on the fly), churning `ForEach` and defeating `Equatable`.
+        var id: String { title }
     }
 
     let model: Model
