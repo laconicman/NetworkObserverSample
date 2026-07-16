@@ -2,23 +2,28 @@ import SwiftUI
 
 /// The hero of the Status tab: interface symbol, Connected/Offline, subtitle, the
 /// live "Observing" pill, and the canonical flag-chip row (handoff §4, frames 1–4).
+/// Stores exactly the values it renders (Course 3.2) — not the presenter.
 struct StatusHeroCard: View {
-    let presenter: NetworkSnapshotPresenter
+    let symbolName: String
+    let tint: Color
+    let headline: String
+    let subtitle: String
+    let chips: [FlagChip.Model]
     let isObserving: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                Image(systemName: presenter.heroSymbol)
+                Image(systemName: symbolName)
                     .font(.title)
-                    .foregroundStyle(presenter.heroTint)
+                    .foregroundStyle(tint)
                     .frame(width: 52, height: 52)
-                    .background(presenter.heroTint.opacity(0.15), in: .circle)
+                    .background(tint.opacity(0.15), in: .circle)
                     .contentTransition(.symbolEffect(.replace))
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(presenter.headline).font(.title2.bold())
-                    Text(presenter.heroSubtitle)
+                    Text(headline).font(.title2.bold())
+                    Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -26,15 +31,35 @@ struct StatusHeroCard: View {
 
                 Spacer(minLength: 0)
 
+                // A branch, deliberately (R9's own carve-out): hiding via
+                // `.opacity(0)` would keep reserving trailing width and shift the
+                // subtitle; the pill's lost @State is just the pulse, restarted in
+                // `onAppear`.
                 if isObserving { ObservingPill() }
             }
 
             HStack(spacing: 8) {
-                ForEach(presenter.chips) { FlagChip(model: $0) }
+                ForEach(chips) { FlagChip(model: $0) }
             }
         }
         .padding(.vertical, 6)
-        .animation(.default, value: presenter.heroSymbol)
+        .animation(.default, value: symbolName)
+    }
+}
+
+extension StatusHeroCard {
+    /// Bridges from the presenter at the call site (Course 3.4): the parent stays
+    /// terse, the view stays decoupled, and the memberwise init survives for
+    /// previews and reuse.
+    init(presenter: NetworkSnapshotPresenter, isObserving: Bool) {
+        self.init(
+            symbolName: presenter.heroSymbol,
+            tint: presenter.heroTint,
+            headline: presenter.headline,
+            subtitle: presenter.heroSubtitle,
+            chips: presenter.chips,
+            isObserving: isObserving
+        )
     }
 }
 
