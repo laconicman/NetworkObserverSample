@@ -31,11 +31,12 @@ struct StatusHeroCard: View {
 
                 Spacer(minLength: 0)
 
-                // A branch, deliberately (R9's own carve-out): hiding via
-                // `.opacity(0)` would keep reserving trailing width and shift the
-                // subtitle; the pill's lost @State is just the pulse, restarted in
-                // `onAppear`.
-                if isObserving { ObservingPill() }
+                // Same view, shown/hidden without branching (Course 4.2/4.3):
+                // structural identity survives, and the hero keeps one stable
+                // layout — headline and subtitle no longer reflow on start/stop.
+                ObservingPill()
+                    .opacity(isObserving ? 1 : 0)
+                    .accessibilityHidden(!isObserving)
             }
 
             HStack(spacing: 8) {
@@ -95,7 +96,7 @@ private struct ObservingPill: View {
                 .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: pulse)
             Text("Observing").font(.caption.weight(.semibold))
         }
-        .capsuleTag(foreground: .green, background: .green.opacity(0.15))
+        .capsuleTag(.green)
         .onAppear { pulse = true }
         .accessibilityElement(children: .combine)
     }

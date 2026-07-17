@@ -96,9 +96,7 @@ struct HistoryView: View {
         }
         .capsuleTag(
             foreground: active ? Color.accentColor : .primary,
-            background: active ? Color.accentColor.opacity(0.15) : Color(.secondarySystemFill),
-            horizontalPadding: 11,
-            verticalPadding: 6
+            background: active ? Color.accentColor.opacity(0.15) : Color(.secondarySystemFill)
         )
     }
 
