@@ -4,7 +4,13 @@ import SwiftUI
 /// flag chips, and the honest strings for restricted fields. One place so the Status
 /// tab and any other surface read identically.
 struct NetworkSnapshotPresenter {
-    let snapshot: NetworkSnapshot
+    // Encapsulated: views consume the vocabulary below, never raw model fields —
+    // one source of display truth. (A public snapshot invited quiet bypasses.)
+    private let snapshot: NetworkSnapshot
+
+    init(snapshot: NetworkSnapshot) {
+        self.snapshot = snapshot
+    }
 
     // MARK: Hero
 
