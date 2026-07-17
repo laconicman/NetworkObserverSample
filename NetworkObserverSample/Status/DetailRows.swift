@@ -94,3 +94,15 @@ struct StatusDetailSections: View {
         }
     }
 }
+
+#Preview("Wi-Fi") {
+    List { StatusDetailSections(presenter: .init(snapshot: .sampleWiFi)) }
+}
+
+#Preview("VPN · no underlay") {
+    List { StatusDetailSections(presenter: .init(snapshot: .sampleTunnelOnly)) }
+}
+
+#Preview("One row") {
+    List { DetailRow(label: "SSID", value: "Requires Location", resolved: false) }
+}

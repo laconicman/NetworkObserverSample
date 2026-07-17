@@ -32,3 +32,11 @@ struct LogEntryRow: View {
         .contentShape(.rect)
     }
 }
+
+#Preview {
+    List {
+        LogEntryRow(event: .sample, showMetadata: true)
+        LogEntryRow(event: .sample, showMetadata: false)
+    }
+    .listStyle(.plain)
+}

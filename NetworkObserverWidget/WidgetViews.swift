@@ -206,3 +206,27 @@ extension RectangularWidgetView {
         )
     }
 }
+
+// MARK: - Previews (fixtures for the composed families, literals for the small ones)
+
+#Preview("Small · Wi-Fi") {
+    SmallWidgetView(entry: NetworkEntry(date: .now, snapshot: .sampleWiFi, eventsToday: 14))
+        .padding()
+}
+
+#Preview("Medium · Cellular") {
+    MediumWidgetView(entry: NetworkEntry(date: .now, snapshot: .sampleCellularExpensive, eventsToday: 3))
+        .padding()
+}
+
+#Preview("Inline") {
+    InlineWidgetView(text: "Wi-Fi · Online · Low Cost", symbolName: "wifi")
+}
+
+#Preview("Circular") {
+    CircularWidgetView(symbolName: "wifi")
+}
+
+#Preview("Rectangular") {
+    RectangularWidgetView(headline: "Online", symbolName: "wifi", subtitle: "Wi-Fi · HomeNet-5G")
+}

@@ -104,3 +104,7 @@ private struct SnapshotRows: View {
         }
     }
 }
+
+#Preview {
+    EventDetailView(event: .sample)
+}

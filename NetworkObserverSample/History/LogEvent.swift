@@ -59,3 +59,19 @@ extension LogEvent {
     /// One line of the History share/export payload.
     var exportLine: String { "\(timeText) \(severity.label) \(category): \(message)" }
 }
+
+// MARK: - Fixture (previews; Course 7.5 — sample data lives on the type, once)
+
+extension LogEvent {
+    static let sample = LogEvent(
+        id: "sample-1",
+        date: .now,
+        severity: .notice,
+        subsystem: "net.observer",
+        category: "path",
+        message: "Path satisfied · Wi-Fi (en0)",
+        snapshot: .sampleWiFi,
+        processID: 14213,
+        threadID: 0x3f1
+    )
+}

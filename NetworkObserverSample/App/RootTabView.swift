@@ -17,3 +17,13 @@ struct RootTabView: View {
         .task { coordinator.start() }
     }
 }
+
+#Preview {
+    // The composition root's environment, rebuilt from live controllers (7.5).
+    let settings = ObservationSettings()
+    RootTabView()
+        .environment(settings)
+        .environment(ObservationCoordinator(settings: settings))
+        .environment(PermissionService())
+        .environment(LiveActivityController())
+}

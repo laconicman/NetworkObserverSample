@@ -63,6 +63,24 @@ extension StatusHeroCard {
     }
 }
 
+#Preview("Observing · Wi-Fi") {
+    List {
+        StatusHeroCard(presenter: .init(snapshot: .sampleWiFi), isObserving: true)
+    }
+}
+
+#Preview("Cellular · Expensive") {
+    List {
+        StatusHeroCard(presenter: .init(snapshot: .sampleCellularExpensive), isObserving: true)
+    }
+}
+
+#Preview("Offline · idle") {
+    List {
+        StatusHeroCard(presenter: .init(snapshot: .sampleOffline), isObserving: false)
+    }
+}
+
 /// Green dot + "Observing" with a gentle pulse while live.
 private struct ObservingPill: View {
     @State private var pulse = false

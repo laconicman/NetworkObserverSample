@@ -117,3 +117,8 @@ struct HistoryView: View {
         }
     }
 }
+
+#Preview {
+    // Reads the preview process's own (empty) OSLog — shows the empty state.
+    HistoryView()
+}

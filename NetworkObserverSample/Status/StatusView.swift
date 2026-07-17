@@ -79,3 +79,10 @@ struct StatusView: View {
         }
     }
 }
+
+#Preview {
+    // Root view: previewed with a live-constructed controller (Course 7.5) — it
+    // starts in the idle state until RootTabView's task starts observation.
+    StatusView()
+        .environment(ObservationCoordinator(settings: ObservationSettings()))
+}

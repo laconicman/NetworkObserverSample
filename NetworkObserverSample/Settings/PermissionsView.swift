@@ -115,3 +115,9 @@ private struct PermissionRow<Trailing: View>: View {
         }
     }
 }
+
+#Preview {
+    NavigationStack {
+        PermissionsView(service: PermissionService())
+    }
+}

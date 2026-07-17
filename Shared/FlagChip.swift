@@ -34,3 +34,12 @@ struct FlagChip: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+#Preview {
+    HStack(spacing: 8) {
+        FlagChip(model: .init(title: "Online", systemImage: "checkmark.circle.fill", tint: .green))
+        FlagChip(model: .init(title: "Expensive", systemImage: "dollarsign.circle.fill", tint: .orange))
+        FlagChip(model: .init(title: "Unrestricted", systemImage: nil, tint: .secondary))
+    }
+    .padding()
+}

@@ -42,3 +42,12 @@ extension NetworkActivityLockScreenView {
         )
     }
 }
+
+#Preview {
+    NetworkActivityLockScreenView(
+        symbolName: "wifi",
+        tint: .blue,
+        headline: "Connected",
+        subtitle: "Wi-Fi · HomeNet-5G"
+    )
+}

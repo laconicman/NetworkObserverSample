@@ -136,3 +136,13 @@ private struct NotifyOnView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+#Preview {
+    // Root view of the tab: previewed with live-constructed controllers (7.5).
+    let settings = ObservationSettings()
+    SettingsView()
+        .environment(settings)
+        .environment(ObservationCoordinator(settings: settings))
+        .environment(PermissionService())
+        .environment(LiveActivityController())
+}
