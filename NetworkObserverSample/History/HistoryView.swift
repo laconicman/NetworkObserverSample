@@ -94,9 +94,12 @@ struct HistoryView: View {
             Text(title).font(.caption.weight(.semibold))
             Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
         }
-        .padding(.horizontal, 11).padding(.vertical, 6)
-        .background(active ? Color.accentColor.opacity(0.15) : Color(.secondarySystemFill), in: .capsule)
-        .foregroundStyle(active ? Color.accentColor : .primary)
+        .capsuleTag(
+            foreground: active ? Color.accentColor : .primary,
+            background: active ? Color.accentColor.opacity(0.15) : Color(.secondarySystemFill),
+            horizontalPadding: 11,
+            verticalPadding: 6
+        )
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {

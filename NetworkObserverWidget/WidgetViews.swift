@@ -130,9 +130,12 @@ private struct MiniChip: View {
     var body: some View {
         Text(model.title)
             .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(model.tint.opacity(0.15), in: .capsule)
-            .foregroundStyle(model.tint)
+            .capsuleTag(
+                foreground: model.tint,
+                background: model.tint.opacity(0.15),
+                horizontalPadding: 8,
+                verticalPadding: 4
+            )
     }
 }
 

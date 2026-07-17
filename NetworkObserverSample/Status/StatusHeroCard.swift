@@ -77,10 +77,7 @@ private struct ObservingPill: View {
                 .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: pulse)
             Text("Observing").font(.caption.weight(.semibold))
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(.green.opacity(0.15), in: .capsule)
-        .foregroundStyle(.green)
+        .capsuleTag(foreground: .green, background: .green.opacity(0.15))
         .onAppear { pulse = true }
         .accessibilityElement(children: .combine)
     }

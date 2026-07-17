@@ -25,11 +25,12 @@ struct FlagChip: View {
         }
         .labelStyle(.titleAndIcon)
         .font(.caption.weight(.semibold))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
-        .background(model.tint.opacity(0.16), in: .capsule)
-        .foregroundStyle(model.tint == .secondary ? Color.secondary : model.tint)
+        .capsuleTag(
+            foreground: model.tint == .secondary ? Color.secondary : model.tint,
+            background: model.tint.opacity(0.16),
+            verticalPadding: 6
+        )
         .accessibilityElement(children: .combine)
     }
 }
