@@ -27,6 +27,17 @@ final class LiveActivityController {
     /// Mirrors the user's system-level Live Activities switch for this app.
     var activitiesEnabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
+    /// The Settings toggle's intent: start showing live status or stop. Ending is
+    /// immediate; `isActive` reads back honestly either way (Course 4.4: the binding
+    /// forwards, the controller decides).
+    func setActive(_ active: Bool, with snapshot: NetworkSnapshot) {
+        if active {
+            start(with: snapshot)
+        } else {
+            Task { await end() }
+        }
+    }
+
     func start(with snapshot: NetworkSnapshot) {
         guard activity == nil, activitiesEnabled else { return }
         activity = try? Activity.request(

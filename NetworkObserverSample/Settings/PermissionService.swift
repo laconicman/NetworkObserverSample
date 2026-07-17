@@ -37,6 +37,32 @@ final class PermissionService {
         notificationPermission.request { [weak self] in self?.refresh() }
     }
 
+    // MARK: Settings-toggle intents — the decision trees live here, not in Binding
+    // setters (Course 4.4/7.2: bindings are pipes; controllers decide).
+
+    /// Enable SSID observation if permitted; otherwise route the user to the right
+    /// permission step — prompt on first ask, deep-link to Settings once
+    /// denied/restricted (nothing is left to prompt for).
+    func setSSIDObservation(_ enabled: Bool, in settings: ObservationSettings) {
+        guard enabled else {
+            settings.observeSSID = false
+            return
+        }
+        if locationAuthorized {
+            settings.observeSSID = true
+        } else if locationDenied {
+            openSystemSettings()
+        } else {
+            requestLocation()
+        }
+    }
+
+    /// Persist the notifications gate; first enable also requests authorization.
+    func setNotifications(_ enabled: Bool, in settings: ObservationSettings) {
+        settings.notificationsEnabled = enabled
+        if enabled { requestNotifications() }
+    }
+
     func openSystemSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)

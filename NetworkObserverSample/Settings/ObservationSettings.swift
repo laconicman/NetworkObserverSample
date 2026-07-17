@@ -32,6 +32,15 @@ final class ObservationSettings {
     // NOTIFICATIONS
     var notificationsEnabled = false { didSet { persist() } }
     var notifyOn: Set<NotifyEvent> = [.connectivityLoss] { didSet { persist() } }
+
+    /// Membership toggle for the "Notify on" multi-select (the view forwards taps).
+    func toggleNotify(_ event: NotifyEvent) {
+        if notifyOn.contains(event) {
+            notifyOn.remove(event)
+        } else {
+            notifyOn.insert(event)
+        }
+    }
     var includeInterfaceName = true { didSet { persist() } }
     var includeExpensiveFlag = false { didSet { persist() } }
     var includeOnlineOffline = true { didSet { persist() } }

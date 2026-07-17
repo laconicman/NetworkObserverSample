@@ -76,37 +76,24 @@ struct SettingsView: View {
         }
     }
 
-    /// Starts the activity with the current snapshot; ending is immediate. The toggle
-    /// reflects `isActive`, so an activity ended elsewhere (stop, system 8 h limit
-    /// after relaunch) reads back honestly.
+    // MARK: Bindings — pipes only (Course 4.4/7.2). The get side derives the shown
+    // value; the set side forwards intent to the owning controller, which decides.
+
+    /// The toggle reflects `isActive`, so an activity ended elsewhere (stop, system
+    /// 8 h limit after relaunch) reads back honestly.
     private var liveActivityBinding: Binding<Bool> {
         Binding(
             get: { liveActivity.isActive },
-            set: { on in
-                if on {
-                    liveActivity.start(with: coordinator.snapshot)
-                } else {
-                    Task { await liveActivity.end() }
-                }
-            }
+            set: { liveActivity.setActive($0, with: coordinator.snapshot) }
         )
     }
 
     /// Flipping SSID on while unauthorized prompts for Location (first time) or, once
-    /// denied/restricted, deep-links to Settings instead of silently doing nothing.
+    /// denied/restricted, deep-links to Settings — `PermissionService` decides.
     private var ssidBinding: Binding<Bool> {
         Binding(
             get: { settings.observeSSID && permissions.locationAuthorized },
-            set: { newValue in
-                guard newValue else { settings.observeSSID = false; return }
-                if permissions.locationAuthorized {
-                    settings.observeSSID = true
-                } else if permissions.locationDenied {
-                    permissions.openSystemSettings()
-                } else {
-                    permissions.requestLocation()
-                }
-            }
+            set: { permissions.setSSIDObservation($0, in: settings) }
         )
     }
 
@@ -114,10 +101,7 @@ struct SettingsView: View {
     private var notificationsBinding: Binding<Bool> {
         Binding(
             get: { settings.notificationsEnabled },
-            set: { newValue in
-                settings.notificationsEnabled = newValue
-                if newValue { permissions.requestNotifications() }
-            }
+            set: { permissions.setNotifications($0, in: settings) }
         )
     }
 
@@ -137,8 +121,7 @@ private struct NotifyOnView: View {
     var body: some View {
         List(ObservationSettings.NotifyEvent.allCases) { event in
             Button {
-                if settings.notifyOn.contains(event) { settings.notifyOn.remove(event) }
-                else { settings.notifyOn.insert(event) }
+                settings.toggleNotify(event)
             } label: {
                 HStack {
                     Text(event.title).foregroundStyle(.primary)
