@@ -15,12 +15,14 @@ struct EventDetailView: View {
                         Text(event.message).font(.body)
                     }
                     if let snapshot = event.snapshot {
-                        group("State snapshot") { SnapshotRows(snapshot: snapshot) }
+                        group("State snapshot") {
+                            SnapshotRows(presenter: NetworkSnapshotPresenter(snapshot: snapshot))
+                        }
                     }
                     group("Log metadata") {
                         kv("Subsystem", event.subsystem, mono: true)
                         Divider()
-                        kv("Category · PID · TID", "\(event.category) · \(event.processID) · 0x\(String(event.threadID, radix: 16))", mono: true)
+                        kv("Category · PID · TID", event.categoryLine, mono: true)
                     }
                 }
                 .padding()
@@ -40,7 +42,7 @@ struct EventDetailView: View {
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .background(event.severity.color, in: .rect(cornerRadius: 8))
                 .foregroundStyle(.white)
-            Text(Formatters.eventTimestamp.string(from: event.date))
+            Text(event.timestampText)
                 .font(.callout.monospaced())
                 .foregroundStyle(.secondary)
             Spacer()
@@ -72,23 +74,23 @@ struct EventDetailView: View {
     }
 }
 
-/// The snapshot rows shown in the detail sheet, mirroring frame 7.
+/// The snapshot rows shown in the detail sheet, mirroring frame 7. Consumes only the
+/// presenter's vocabulary — the presenter is built once, at the call site.
 private struct SnapshotRows: View {
-    let snapshot: NetworkSnapshot
-    private var p: NetworkSnapshotPresenter { .init(snapshot: snapshot) }
+    let presenter: NetworkSnapshotPresenter
 
     var body: some View {
-        row("Status", p.statusLabel)
+        row("Status", presenter.statusLabel)
         Divider()
-        row("Interface", p.interfaceDetail)
+        row("Interface", presenter.interfaceDetail)
         Divider()
-        row("Expensive · Constrained", "\(yn(snapshot.isExpensive)) · \(yn(snapshot.isConstrained))")
+        row("Expensive · Constrained", presenter.expensiveConstrainedText)
         Divider()
-        row("IPv4 · IPv6 · DNS", "\(yn(snapshot.supportsIPv4)) · \(yn(snapshot.supportsIPv6)) · \(yn(snapshot.supportsDNS))")
+        row("IPv4 · IPv6 · DNS", presenter.ipSupportText)
         Divider()
-        row("Local IP", snapshot.localIPv4 ?? "—", mono: true)
+        row("Local IP", presenter.localIPText, mono: true)
         Divider()
-        row("SSID", p.display(snapshot.ssid))
+        row("SSID", presenter.ssidText)
     }
 
     private func row(_ key: String, _ value: String, mono: Bool = false) -> some View {
@@ -101,6 +103,4 @@ private struct SnapshotRows: View {
                 .multilineTextAlignment(.trailing)
         }
     }
-
-    private func yn(_ b: Bool) -> String { b ? "Yes" : "No" }
 }

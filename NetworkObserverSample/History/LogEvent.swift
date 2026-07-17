@@ -33,3 +33,25 @@ struct LogEvent: Identifiable, Equatable {
         id = "\(entry.date.timeIntervalSince1970)-\(entry.threadIdentifier)-\(composed.hashValue)"
     }
 }
+
+// MARK: - Display (formatting lives on the formatted type — Course 7.2)
+
+extension LogEvent {
+    /// "09:41:07.214"
+    var timeText: String { Formatters.logTime.string(from: date) }
+
+    /// "Jun 23 · 09:41:07.2140" (detail-sheet header).
+    var timestampText: String { Formatters.eventTimestamp.string(from: date) }
+
+    /// The dense metadata line under a History row.
+    var metadataLine: String { "\(timeText) · \(severity.label) · \(subsystem) · \(category)" }
+
+    /// "0x3f1"
+    var threadHex: String { "0x\(String(threadID, radix: 16))" }
+
+    /// "path · 14213 · 0x3f1" (detail-sheet log metadata).
+    var categoryLine: String { "\(category) · \(processID) · \(threadHex)" }
+
+    /// One line of the History share/export payload.
+    var exportLine: String { "\(timeText) \(severity.label) \(category): \(message)" }
+}

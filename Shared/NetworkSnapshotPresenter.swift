@@ -122,9 +122,7 @@ struct NetworkSnapshotPresenter {
 
     private func yesNo(_ value: Bool) -> String { value ? "Yes" : "No" }
 
-    // Not yet private: the History detail's SnapshotRows still calls this directly;
-    // it goes private when that view migrates onto the vocabulary.
-    func display(_ availability: Availability<String>) -> String {
+    private func display(_ availability: Availability<String>) -> String {
         switch availability {
         case let .value(v): v
         case let .unavailable(reason): reason

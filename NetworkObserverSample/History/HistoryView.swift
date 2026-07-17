@@ -28,6 +28,7 @@ struct HistoryView: View {
     }
 
     @ViewBuilder private var content: some View {
+        let sections = store.sections(matching: filter.query)
         if store.isLoading && store.events.isEmpty {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if sections.isEmpty {
@@ -38,8 +39,8 @@ struct HistoryView: View {
             )
         } else {
             List {
-                ForEach(sections, id: \.day) { section in
-                    Section(Formatters.daySection(section.day)) {
+                ForEach(sections) { section in
+                    Section(section.title) {
                         ForEach(section.events) { event in
                             Button { selected = event } label: {
                                 LogEntryRow(event: event, showMetadata: filter.showMetadata)
@@ -100,7 +101,9 @@ struct HistoryView: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            ShareLink(item: exportText) { Image(systemName: "square.and.arrow.up") }
+            ShareLink(item: store.exportText(matching: filter.query)) {
+                Image(systemName: "square.and.arrow.up")
+            }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
@@ -109,25 +112,5 @@ struct HistoryView: View {
                 }
             } label: { Image(systemName: "ellipsis.circle") }
         }
-    }
-
-    // MARK: Derived
-
-    private var filtered: [LogEvent] {
-        let q = filter.query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return store.events }
-        return store.events.filter {
-            $0.message.lowercased().contains(q) || $0.category.lowercased().contains(q)
-        }
-    }
-
-    private var sections: [(day: Date, events: [LogEvent])] {
-        let groups = Dictionary(grouping: filtered) { Calendar.current.startOfDay(for: $0.date) }
-        return groups.keys.sorted(by: >).map { (day: $0, events: groups[$0]!) }
-    }
-
-    private var exportText: String {
-        filtered.map { "\(Formatters.logTime.string(from: $0.date)) \($0.severity.label) \($0.category): \($0.message)" }
-            .joined(separator: "\n")
     }
 }

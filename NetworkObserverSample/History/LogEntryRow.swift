@@ -17,7 +17,7 @@ struct LogEntryRow: View {
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                 if showMetadata {
-                    Text("\(Formatters.logTime.string(from: event.date)) · \(event.severity.label) · \(event.subsystem) · \(event.category)")
+                    Text(event.metadataLine)
                         .font(.system(.caption2, design: .monospaced))
                         .foregroundStyle(.secondary)
                 }
