@@ -13,7 +13,11 @@ struct LogEvent: Identifiable, Equatable {
     let snapshot: NetworkSnapshot?
     let processID: Int
     let threadID: UInt64
+}
 
+// The OSLog decoder lives in an extension so the compiler-generated memberwise
+// init survives (Course 3.4) — previews and tests construct LogEvent from literals.
+extension LogEvent {
     init(_ entry: OSLogEntryLog) {
         let composed = entry.composedMessage
         if let range = composed.range(of: SnapshotLog.sentinel) {
