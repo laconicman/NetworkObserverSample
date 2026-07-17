@@ -1,7 +1,10 @@
 import SwiftUI
 import WidgetKit
 
-/// Routes each widget family to its layout (handoff §7, frames 10–11).
+/// Routes each widget family to its layout (handoff §7, frames 10–11). Holding the
+/// entry here is legitimate — this is the coordination point; the family views
+/// themselves store only the values they render (Course 3.2), bridged by
+/// `init(entry:)` conveniences that build the presenter once each (Course 3.4).
 struct NetworkObserverWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     var entry: NetworkEntry
@@ -21,63 +24,103 @@ struct NetworkObserverWidgetEntryView: View {
 // MARK: - Home Screen
 
 private struct SmallWidgetView: View {
-    let entry: NetworkEntry
-    var presenter: NetworkSnapshotPresenter { .init(snapshot: entry.snapshot) }
+    let symbolName: String
+    let tint: Color
+    let headline: String
+    let subtitle: String
+    let eventsToday: Int
+    let statusChip: FlagChip.Model
+    let expensiveChip: FlagChip.Model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Image(systemName: presenter.heroSymbol)
+                Image(systemName: symbolName)
                     .font(.title2)
-                    .foregroundStyle(presenter.heroTint)
+                    .foregroundStyle(tint)
                 Spacer()
-                Text("\(entry.eventsToday)")
+                Text("\(eventsToday)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(presenter.headline)
+            Text(headline)
                 .font(.title2.bold())
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(presenter.heroSubtitle)
+            Text(subtitle)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             HStack(spacing: 6) {
-                MiniChip(presenter.statusChip)
-                MiniChip(presenter.expensiveChip)
+                MiniChip(statusChip)
+                MiniChip(expensiveChip)
             }
         }
     }
 }
 
+extension SmallWidgetView {
+    init(entry: NetworkEntry) {
+        let presenter = NetworkSnapshotPresenter(snapshot: entry.snapshot)
+        self.init(
+            symbolName: presenter.heroSymbol,
+            tint: presenter.heroTint,
+            headline: presenter.headline,
+            subtitle: presenter.heroSubtitle,
+            eventsToday: entry.eventsToday,
+            statusChip: presenter.statusChip,
+            expensiveChip: presenter.expensiveChip
+        )
+    }
+}
+
 private struct MediumWidgetView: View {
-    let entry: NetworkEntry
-    var presenter: NetworkSnapshotPresenter { .init(snapshot: entry.snapshot) }
+    let symbolName: String
+    let tint: Color
+    let headline: String
+    let subtitle: String
+    let eventsToday: Int
+    let expensiveChip: FlagChip.Model
+    let constrainedChip: FlagChip.Model
 
     var body: some View {
         HStack(spacing: 16) {
-            Image(systemName: presenter.heroSymbol)
+            Image(systemName: symbolName)
                 .font(.system(size: 40))
-                .foregroundStyle(presenter.heroTint)
+                .foregroundStyle(tint)
                 .frame(width: 64)
             VStack(alignment: .leading, spacing: 6) {
-                Text(presenter.headline)
+                Text(headline)
                     .font(.title.bold())
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text(presenter.heroSubtitle)
+                Text(subtitle)
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 HStack(spacing: 6) {
-                    MiniChip(presenter.expensiveChip)
-                    MiniChip(presenter.constrainedChip)
+                    MiniChip(expensiveChip)
+                    MiniChip(constrainedChip)
                     Spacer()
-                    Text("\(entry.eventsToday) events").font(.caption).foregroundStyle(.secondary)
+                    Text("\(eventsToday) events").font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 0)
         }
+    }
+}
+
+extension MediumWidgetView {
+    init(entry: NetworkEntry) {
+        let presenter = NetworkSnapshotPresenter(snapshot: entry.snapshot)
+        self.init(
+            symbolName: presenter.heroSymbol,
+            tint: presenter.heroTint,
+            headline: presenter.headline,
+            subtitle: presenter.heroSubtitle,
+            eventsToday: entry.eventsToday,
+            expensiveChip: presenter.expensiveChip,
+            constrainedChip: presenter.constrainedChip
+        )
     }
 }
 
@@ -96,32 +139,67 @@ private struct MiniChip: View {
 // MARK: - Lock Screen accessories
 
 private struct InlineWidgetView: View {
-    let entry: NetworkEntry
-    var presenter: NetworkSnapshotPresenter { .init(snapshot: entry.snapshot) }
+    let text: String
+    let symbolName: String
+
     var body: some View {
-        let parts = [entry.snapshot.primaryInterface?.label, presenter.statusChip.title, presenter.expensiveChip.title]
-        Label(parts.compactMap { $0 }.joined(separator: " · "), systemImage: presenter.heroSymbol)
+        Label(text, systemImage: symbolName)
+    }
+}
+
+extension InlineWidgetView {
+    init(entry: NetworkEntry) {
+        let presenter = NetworkSnapshotPresenter(snapshot: entry.snapshot)
+        let parts = [
+            entry.snapshot.primaryInterface?.label,
+            presenter.statusChip.title,
+            presenter.expensiveChip.title,
+        ]
+        self.init(
+            text: parts.compactMap { $0 }.joined(separator: " · "),
+            symbolName: presenter.heroSymbol
+        )
     }
 }
 
 private struct CircularWidgetView: View {
-    let entry: NetworkEntry
+    let symbolName: String
+
     var body: some View {
-        Image(systemName: entry.snapshot.heroSymbolName)
+        Image(systemName: symbolName)
             .font(.title2)
             .widgetAccentable()
     }
 }
 
+extension CircularWidgetView {
+    init(entry: NetworkEntry) {
+        self.init(symbolName: NetworkSnapshotPresenter(snapshot: entry.snapshot).heroSymbol)
+    }
+}
+
 private struct RectangularWidgetView: View {
-    let entry: NetworkEntry
-    var presenter: NetworkSnapshotPresenter { .init(snapshot: entry.snapshot) }
+    let headline: String
+    let symbolName: String
+    let subtitle: String
+
     var body: some View {
         VStack(alignment: .leading) {
-            Label(presenter.headline, systemImage: presenter.heroSymbol)
+            Label(headline, systemImage: symbolName)
                 .font(.headline).widgetAccentable()
-            Text(presenter.heroSubtitle)
+            Text(subtitle)
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
+    }
+}
+
+extension RectangularWidgetView {
+    init(entry: NetworkEntry) {
+        let presenter = NetworkSnapshotPresenter(snapshot: entry.snapshot)
+        self.init(
+            headline: presenter.headline,
+            symbolName: presenter.heroSymbol,
+            subtitle: presenter.heroSubtitle
+        )
     }
 }
