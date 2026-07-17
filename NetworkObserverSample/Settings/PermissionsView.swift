@@ -4,7 +4,9 @@ import PermissionsKit
 /// Settings ▸ Permissions (handoff §6, frame 9): the Location warning, the live system
 /// permission rows, and the honest "Unavailable on iOS" section.
 struct PermissionsView: View {
-    @Bindable var service: PermissionService
+    // Received, not owned — and no bindings are derived from it, so the era table's
+    // plain `let` applies (@Bindable is only for injected observables needing `$`).
+    let service: PermissionService
 
     var body: some View {
         List {
