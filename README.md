@@ -1,5 +1,7 @@
 # Network Observer Sample
 
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/laconicman/NetworkObserverSample)
+
 A SwiftUI **iPhone** app demonstrating [`NetworkPathMonitor`](https://github.com/laconicman/NetworkPathMonitor) —
 observing live connectivity as state and rendering it honestly, including the platform
 capabilities iOS restricts or no longer exposes.
